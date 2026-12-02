@@ -31,32 +31,53 @@ def to_text(h):
 def parse(text):
     if "Request Rejected" in text:
         raise ValueError("blocked by the site (Request Rejected)")
-    m = re.search(r"מחירון מומלץ.{0,40}?כל הארץ\s*(\d{1,2}\.\d{1,2})", text)
-    if not m:
-        m = re.search(r"סולר.{0,80}?כל הארץ\s*(\d{1,2}\.\d{1,2})", text)
-    if not m:
-        raise ValueError("diesel price not found in page")
-    price = float(m.group(1))
+    i = text.find("מחירון מומלץ")
+    if i < 0:
+        i = text.find("סולר")
+    if i < 0:
+        raise ValueError("diesel label not found in page")
+    ends = [k for k in (text.find("מוצר", i + 10), text.find("אוריאה", i)) if k > i]
+    win = text[i: min(ends) if ends else i + 150]
+    nums = [float(x) for x in re.findall(r"(?<![\d.])(\d{1,2}\.\d{1,2})(?![\d.])", win)]
+    if not nums:
+        raise ValueError("no price found next to the diesel label")
+    price = max(nums)  # nationwide price (with VAT) is higher than Eilat (no VAT)
+    if len(nums) < 2 or not 0.78 <= min(nums) / price <= 0.92:
+        raise ValueError(f"expected nationwide and Eilat prices, got {nums}")
     if not 5 <= price <= 25:
         raise ValueError(f"price {price} outside sane range")
-    d = re.search(r"מעודכן לתאריך:?\s*(\d{2})\.(\d{2})\.(\d{2,4})", text)
+    d = re.search(r"מעודכן\s+לתאריך:?\s*(\d{1,2})\.(\d{1,2})\.(\d{2,4})", text)
     if not d:
         raise ValueError("update date not found in page")
     day, mon, yr = int(d.group(1)), int(d.group(2)), int(d.group(3))
     yr += 2000 if yr < 100 else 0
     return price, datetime.date(yr, mon, day)
 
+def debug_dump(name, text):
+    out = [f"== {name}: {len(text)} chars", text[:400]]
+    for kw in ("סולר", "גולדיזל", "מחירון מומלץ", "כל הארץ", "מעודכן"):
+        k = text.find(kw)
+        out.append(f"-- {kw}: " + (text[max(0, k - 200): k + 400] if k >= 0 else "NOT FOUND"))
+    return "\n".join(out)
+
 def main():
-    result, errors = None, []
+    result, errors, dumps = None, [], []
     for fetch in (fetch_plain, fetch_browser):
         try:
-            result = parse(to_text(fetch()))
-            break
+            text = to_text(fetch())
+            try:
+                result = parse(text)
+                break
+            except Exception:
+                dumps.append(debug_dump(fetch.__name__, text))
+                raise
         except Exception as e:
             errors.append(f"{fetch.__name__}: {e}")
     if not result:
+        (OUT.parent / "debug.txt").write_text("\n\n".join(dumps) or "no page text", "utf-8")
         print("FAILED:\n  " + "\n  ".join(errors), file=sys.stderr)
         sys.exit(1)
+    (OUT.parent / "debug.txt").unlink(missing_ok=True)
     price, date = result
     data = json.loads(OUT.read_text("utf-8")) if OUT.exists() else {"prices": []}
     month = date.strftime("%Y-%m")
