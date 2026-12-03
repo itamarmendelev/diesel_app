@@ -75,8 +75,8 @@ def main():
             print("FAILED: no coordinate columns; columns: " + ", ".join(map(str, rows[0])), file=sys.stderr); sys.exit(1)
         from pyproj import Transformer
         tf = Transformer.from_crs(2039, 4326, always_xy=True)
-    comp = text_col(rows, r"חברה|חברת|company"); name = text_col(rows, r"שם\s*תחנ|station_name|שם\s*ה?תחנה", r"^שם$")
-    addr = text_col(rows, r"כתובת|address"); auth = text_col(rows, r"רשות|city|ישוב|יישוב"); sid = text_col(rows, r"מספר|מס'|number|id$")
+    comp = text_col(rows, r"חברה|חברת|company"); name = text_col(rows, r"שם[\s_]*תחנ|station_name", r"^שם$")
+    addr = text_col(rows, r"כתובת|address"); auth = text_col(rows, r"רשות|city|ישוב|יישוב"); sid = text_col(rows, r"^מס[\s_]|מספר|number|id$")
     out, other, counts, dropped = [], collections.Counter(), collections.Counter(), 0
     for i, r in enumerate(rows):
         if tf:
@@ -87,7 +87,7 @@ def main():
         if la is None or lo is None or not (29.3 <= la <= 33.5 and 34.2 <= lo <= 35.95):
             dropped += 1; continue
         ctext, ntext = str(r.get(comp) or ""), str(r.get(name) or "")
-        b = next((k for k, p in BRANDS if re.search(p, ctext, re.I)), None) or next((k for k, p in BRANDS if re.search(p, ntext, re.I)), None)
+        b = next((k for k, p in BRANDS if re.search(p, ctext, re.I)), None)  # company column only; the name is for display
         if not b:
             other[ctext or "(blank)"] += 1; continue
         counts[b] += 1
