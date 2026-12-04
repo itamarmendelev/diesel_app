@@ -7,8 +7,8 @@
  "diesel_series": "DDFUELNYH",
  "confidence": "low",
  "backtest": {
-  "hits": 0,
-  "total": 0,
-  "baseline": 0
+  "hits": 4,
+  "total": 5,
+  "baseline": 3
  }
 }

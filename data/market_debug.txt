@@ -3,5 +3,10 @@ DCOILBRENTEU: 290 points, last ('2026-12-01', 98.28)
 USD/ILS: 294 points, last ('2026-12-03', 3.2668)
 
 BACKTEST (index direction vs actual list price change):
-hits 0/0; always-guess-the-most-common-outcome would get 0/0
+2026-08: index +36.7% -> up    | list +1.37 -> up    | HIT
+2026-09: index -2.4% -> down  | list -0.17 -> down  | HIT
+2026-10: index +18.2% -> up    | list +0.74 -> up    | HIT
+2026-11: index -0.6% -> flat  | list +0.06 -> up    | miss
+2026-12: index -13.7% -> down  | list -0.81 -> down  | HIT
+hits 4/5; always-guess-the-most-common-outcome would get 3/5
 NOW: down (-2.2%), market data through 2026-12-01, next update 2027-01-01
