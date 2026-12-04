@@ -9,6 +9,7 @@
 <meta name="apple-mobile-web-app-title" content="מחיר סולר">
 <meta name="theme-color" content="#0B63E5">
 <link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
 :root{--bg:#F5F5F7;--card:#fff;--tx:#1C1C1E;--sub:#5F5F66;--ac:#0B63E5;--on:#fff;--bd:#E5E5EA;--sh:rgba(0,0,0,.35);color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000;--card:#1C1C1E;--tx:#F5F5F7;--sub:#A1A1A8;--ac:#4C9AFF;--on:#000;--bd:#2C2C2E;color-scheme:dark}}
@@ -56,6 +57,25 @@ input,select,textarea{font-size:17px}
 select{flex:1;min-width:0;min-height:48px;border-radius:12px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);padding:0 12px}
 nav button{font-size:12px;font-weight:500}
 .snack button{font-size:15px;font-weight:700}
+
+main{padding-bottom:170px}
+.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.chips button{min-width:0;min-height:56px;padding:4px 2px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-family:inherit;font-size:15px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.25}
+.chips button[aria-pressed=true]{background:var(--ac);color:var(--on);border-color:var(--ac)}.chips small{font-size:13px;font-weight:500}
+.mapc{padding:0;overflow:hidden;position:relative}
+#stmap{height:320px;direction:ltr;background:var(--bg);touch-action:none;position:relative;z-index:0;isolation:isolate}
+.srow{display:flex;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--bd);cursor:pointer}.srow:first-child{border-top:0}
+.nb{flex:none;width:30px;height:30px;border-radius:15px;background:var(--ac);color:var(--on);font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center}
+.stx{flex:1;min-width:0}.stx b{display:block}.stx .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rt{flex:none;text-align:center}.rt .d{font-weight:600;font-size:14px;direction:ltr;unicode-bidi:isolate}
+.wz{display:inline-flex;gap:6px;align-items:center;justify-content:center;min-height:44px;min-width:44px;padding:0 10px;border-radius:12px;border:1px solid var(--bd);color:var(--ac);text-decoration:none;font-size:14px;font-weight:600}
+a.btn{text-decoration:none}
+.act{position:fixed;inset-inline:0;bottom:calc(68px + env(safe-area-inset-bottom,0px));padding:10px 16px;background:linear-gradient(transparent,var(--bg) 35%);z-index:4}.act .btn{max-width:488px;margin:0 auto}
+.nm{background:none;border:0}.nm span{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:15px;background:var(--ac);color:var(--on);font-weight:700;font-size:14px;border:2px solid var(--card);box-shadow:0 1px 4px rgba(0,0,0,.4)}
+.leaflet-bar a{width:44px!important;height:44px!important;line-height:44px!important;font-size:22px;background:var(--card)!important;color:var(--tx)!important;border-bottom-color:var(--bd)!important}
+.leaflet-control-attribution{font-size:11px;background:var(--card)!important;color:var(--sub)!important}.leaflet-control-attribution a{color:var(--ac)!important}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.9)}}
+:root[data-theme="dark"] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.9)}
 </style>
 </head>
 <body>
@@ -76,6 +96,14 @@ nav button{font-size:12px;font-weight:500}
 <div class="meta"><svg class="i" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg><span>תקף בסונול, דור אלון, טן ותפוז</span></div>
 </div>
 <button class="btn" id="ref"><svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg><span id="reft">רענון מחיר</span></button>
+</section>
+
+<section class="sec" id="vs">
+<h1>תחנות</h1>
+<div class="chips" id="stchips"></div>
+<div class="card mapc"><div id="stmap" role="region" aria-label="מפת תחנות"></div><div class="sub" id="stnote" style="padding:0 14px"></div></div>
+<div class="sub" id="stll" style="margin:0 2px 8px"></div>
+<div class="card" id="stlist" style="padding:4px 16px"></div>
 </section>
 
 <section class="sec" id="v1">
@@ -110,12 +138,15 @@ nav button{font-size:12px;font-weight:500}
 <div class="shade" id="sh"></div>
 <div class="sheet" id="sheet"></div>
 
+<div class="act" id="act" style="display:none"><button class="btn" id="stme"><svg class="i" viewBox="0 0 24 24"><line x1="2" x2="5" y1="12" y2="12"/><line x1="19" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="5"/><line x1="12" x2="12" y1="19" y2="22"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3"/></svg>קרוב אליי</button></div>
 <nav>
 <button data-v="0" aria-current="page"><svg class="i" viewBox="0 0 24 24"><line x1="3" x2="15" y1="22" y2="22"/><line x1="4" x2="14" y1="9" y2="9"/><path d="M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18"/><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 2 2a2 2 0 0 0 2-2V9.83a2 2 0 0 0-.59-1.42L18 5"/></svg>מחיר</button>
-<button data-v="1"><svg class="i" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m19 9-5 5-4-4-3 3"/></svg>היסטוריה</button>
-<button data-v="2"><svg class="i" viewBox="0 0 24 24"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg>הגדרות</button>
+<button data-v="1"><svg class="i" viewBox="0 0 24 24"><path d="M20 10c0 4.99-5.54 10.19-7.4 11.8a1 1 0 0 1-1.2 0C9.54 20.19 4 14.99 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>תחנות</button>
+<button data-v="2"><svg class="i" viewBox="0 0 24 24"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m19 9-5 5-4-4-3 3"/></svg>היסטוריה</button>
+<button data-v="3"><svg class="i" viewBox="0 0 24 24"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg>הגדרות</button>
 </nav>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
 const $=s=>document.querySelector(s),f=n=>n.toFixed(2);
 const MON=['ינו׳','פבר׳','מרץ','אפר׳','מאי','יוני','יולי','אוג׳','ספט׳','אוק׳','נוב׳','דצמ׳'];
@@ -134,7 +165,7 @@ let tm;function toast(msg,u=1){$('#snu').style.display=u?'':'none';$('#snt').tex
 $('#snu').onclick=()=>{if(snap){S=JSON.parse(snap);snap=null;save();renderAll()}$('#sn').classList.remove('on')};
 function show(v){document.querySelectorAll('.sec').forEach((s,i)=>s.classList.toggle('on',i==v));
 
- document.querySelectorAll('nav button').forEach(b=>{if(b.dataset.v==v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});window.scrollTo(0,0)}
+ document.querySelectorAll('nav button').forEach(b=>{if(b.dataset.v==v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});$('#act').style.display=v==1?'block':'none';if(v==1)stInit();window.scrollTo(0,0)}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 
 function home(){const P=S.prices,l=P[P.length-1],p=P[P.length-2];
@@ -190,6 +221,47 @@ $('#imp').onclick=()=>{openSheet(`<h2>שחזור מגיבוי</h2><div class="su
   closeSheet();mutate('הנתונים שוחזרו',()=>{S.discount=o.discount;S.prices=o.prices.map(x=>({m:x.m,p:x.p,src:x.src||'manual'}))})}catch(e){$('#ie').textContent='הטקסט לא תקין, בדוק שהעתקת את כל הגיבוי'}}};
 
 function renderAll(){home();seg();chart();list();$('#dc').value=f(S.discount)}
+/* ---- stations ---- */
+const BR={sonol:'סונול',doralon:'דור אלון',ten:'טן',tapuz:'תפוז'};
+let SS=[],sact=new Set(Object.keys(BR)),sloc=null,smap=null,slay=null,sinit=false,sNR=[];
+try{const l=JSON.parse(localStorage.getItem('diesel_loc_v1'));if(l&&l.la)sloc={la:l.la,lo:l.lo,saved:true}}catch(e){}
+const rd=x=>x*Math.PI/180;
+const sdist=(a,b,c,d)=>{const h=Math.sin(rd(c-a)/2)**2+Math.cos(rd(a))*Math.cos(rd(c))*Math.sin(rd(d-b)/2)**2;return 12742*Math.asin(Math.sqrt(h))};
+const swaze=s=>`https://waze.com/ul?ll=${s.lat},${s.lon}&navigate=yes`;
+const stitle=s=>BR[s.b]+(s.n?' · '+s.n:'');
+const acc=()=>getComputedStyle(document.documentElement).getPropertyValue('--ac').trim()||'#0B63E5';
+async function stLoad(){let ok=true;try{const r=await fetch('data/stations.json?'+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;const j=await r.json();if(!Array.isArray(j.stations)||!j.stations.length)throw 0;SS=j.stations;try{localStorage.setItem('diesel_stations_v1',JSON.stringify(SS))}catch(e){}}
+ catch(e){ok=false;try{SS=JSON.parse(localStorage.getItem('diesel_stations_v1'))||[]}catch(x){SS=[]}}
+ SS.forEach((s,i)=>s._i=i);return ok}
+async function stInit(){if(sinit){if(smap)setTimeout(()=>smap.invalidateSize(),50);return}sinit=true;
+ if(typeof L!=='undefined'){smap=L.map('stmap',{preferCanvas:true}).setView([31.5,34.95],7);smap.attributionControl.setPrefix(false);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(smap);slay=L.layerGroup().addTo(smap)}
+ else $('#stnote').textContent='המפה לא נטענה (אין חיבור). הרשימה ממשיכה לעבוד.';
+ const ok=await stLoad();stChips();stRender(true);
+ if(!ok)toast(SS.length?'אין חיבור, מוצגים נתוני תחנות שמורים':'לא ניתן לטעון את רשימת התחנות',0);
+ if(sloc&&navigator.permissions){try{const p=await navigator.permissions.query({name:'geolocation'});if(p.state==='granted')stLocate(true)}catch(e){}}
+ setTimeout(()=>smap&&smap.invalidateSize(),100)}
+function stLocate(silent){if(!navigator.geolocation){if(!silent)toast('המכשיר לא תומך במיקום',0);return}
+ navigator.geolocation.getCurrentPosition(p=>{sloc={la:p.coords.latitude,lo:p.coords.longitude,saved:false};try{localStorage.setItem('diesel_loc_v1',JSON.stringify({la:sloc.la,lo:sloc.lo}))}catch(e){}stRender(true)},
+ ()=>{if(!silent)toast('אין גישה למיקום. אפשר לאשר אותה בהגדרות המכשיר.',0)},{timeout:10000,maximumAge:60000,enableHighAccuracy:true})}
+function stChips(){$('#stchips').innerHTML=Object.keys(BR).map(k=>`<button aria-pressed="${sact.has(k)}" data-k="${k}"><span>${BR[k]}</span><small>${SS.filter(s=>s.b==k).length}</small></button>`).join('');
+ $('#stchips').querySelectorAll('button').forEach(b=>b.onclick=()=>{const k=b.dataset.k;if(sact.has(k)){if(sact.size==1){toast('חייבת להיבחר לפחות חברה אחת',0);return}sact.delete(k)}else sact.add(k);stChips();stRender(false)})}
+function stNear(){if(!sloc)return[];return SS.filter(s=>sact.has(s.b)).map(s=>({...s,d:sdist(sloc.la,sloc.lo,s.lat,s.lon)})).sort((a,b)=>a.d-b.d).slice(0,10)}
+function stRender(fit){sNR=stNear();
+ $('#stll').textContent=sloc?(sloc.saved?'המיקום האחרון שנשמר. ':'המיקום שלך. ')+'עשר התחנות הקרובות, מרחק בקו אווירי.':'לחץ על ״קרוב אליי״ כדי לראות את התחנות הקרובות.';
+ if(smap){slay.clearLayers();const c=acc(),sel=new Set(sNR.map(s=>s._i));
+  SS.forEach(s=>{if(!sact.has(s.b)||sel.has(s._i))return;L.circleMarker([s.lat,s.lon],{radius:6,color:c,weight:1,fillColor:c,fillOpacity:.65}).on('click',()=>stSheet(s)).addTo(slay)});
+  sNR.forEach((s,k)=>L.marker([s.lat,s.lon],{icon:L.divIcon({className:'nm',html:`<span>${k+1}</span>`,iconSize:[30,30]})}).on('click',()=>stSheet(s)).addTo(slay));
+  if(sloc)L.circleMarker([sloc.la,sloc.lo],{radius:8,color:'#fff',weight:3,fillColor:'#1C1C1E',fillOpacity:1}).addTo(slay);
+  if(fit&&sloc)smap.fitBounds([[sloc.la,sloc.lo],...sNR.map(s=>[s.lat,s.lon])],{padding:[30,30],maxZoom:15})}
+ stList()}
+function stList(){$('#stlist').innerHTML=sNR.map((s,k)=>`<div class="srow" data-k="${k}"><span class="nb">${k+1}</span><div class="stx"><b>${stitle(s)}</b><div class="sub">${s.a||'ללא כתובת'}</div></div><div class="rt"><div class="d">${s.d.toFixed(1)} ק״מ</div><a class="wz" href="${swaze(s)}" target="_blank" rel="noopener" aria-label="ניווט בווייז אל ${stitle(s)}"><svg class="i" viewBox="0 0 24 24"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>ווייז</a></div></div>`).join('');
+ $('#stlist').style.display=sNR.length?'':'none';
+ $('#stlist').querySelectorAll('.srow').forEach(r=>r.onclick=()=>stSheet(sNR[r.dataset.k]));$('#stlist').querySelectorAll('.wz').forEach(a=>a.onclick=e=>e.stopPropagation())}
+function stSheet(s){const d=sloc?sdist(sloc.la,sloc.lo,s.lat,s.lon):null;
+ openSheet(`<h2>${stitle(s)}</h2><div class="sub">${s.a||'ללא כתובת'}</div>${d!=null?`<div class="sub" style="margin-top:6px">${d.toFixed(1)} ק״מ ממך, בקו אווירי</div>`:''}<a class="btn" href="${swaze(s)}" target="_blank" rel="noopener">ניווט בווייז</a>`)}
+$('#stme').onclick=()=>stLocate(false);
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(smap)stRender(false)})}catch(e){}
 load();renderAll();sync().then(renderAll);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync().then(renderAll)});
 </script>
 </body>
