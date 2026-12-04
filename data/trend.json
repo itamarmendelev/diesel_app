@@ -1,0 +1,14 @@
+{
+ "as_of": "2026-12-04",
+ "direction": "down",
+ "delta_pct": -2.2,
+ "market_data_through": "2026-12-01",
+ "next_update": "2027-01-01",
+ "diesel_series": "DDFUELNYH",
+ "confidence": "low",
+ "backtest": {
+  "hits": 0,
+  "total": 0,
+  "baseline": 0
+ }
+}
