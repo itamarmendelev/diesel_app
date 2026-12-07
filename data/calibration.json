@@ -1,0 +1,16 @@
+{
+ "updated_at": "2026-12-07T19:01:30+00:00",
+ "offset_days": 5,
+ "window": 3,
+ "alpha": -24.775473040791894,
+ "beta": 0.9622855005927589,
+ "rmse": 136.40903011429006,
+ "tested": 60,
+ "real_changes": 51,
+ "hits": 46,
+ "next_month": "2027-01",
+ "direction": "down",
+ "confidence": "low",
+ "pred_change_kl": -107,
+ "market_data_through": "2026-12-01"
+}
