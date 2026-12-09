@@ -1,6 +1,6 @@
-DDFUELNYH: 284 points, last ('2026-12-01', 3.824)
-DCOILBRENTEU: 288 points, last ('2026-12-01', 98.28)
-USD/ILS: 294 points, last ('2026-12-07', 3.2968)
+DDFUELNYH: 283 points, last ('2026-12-01', 3.824)
+DCOILBRENTEU: 287 points, last ('2026-12-01', 98.28)
+USD/ILS: 294 points, last ('2026-12-08', 3.2691)
 
 BACKTEST (index direction vs actual list price change):
 2026-08: index +36.7% -> up    | list +1.37 -> up    | HIT
