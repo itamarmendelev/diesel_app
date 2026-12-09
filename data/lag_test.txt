@@ -1,0 +1,20 @@
+Forecast quality by how early we forecast (p = days before the end of the previous month) and how old the newest data is (lag, days).
+Tested 60 months. 'any' = every real change of 5+ agorot; 'big' = real changes of 15+ agorot per liter.
+
+lag | forecast made | any change right | big change right
+  0 |  9 days before month-end | 44/51 (86%) | 32/34 (94%)
+  0 |  6 days before month-end | 45/51 (88%) | 33/34 (97%)
+  0 |  3 days before month-end | 46/51 (90%) | 33/34 (97%)
+  0 |  0 days before month-end | 46/51 (90%) | 33/34 (97%)
+  3 |  9 days before month-end | 41/51 (80%) | 30/34 (88%)
+  3 |  6 days before month-end | 44/51 (86%) | 32/34 (94%)
+  3 |  3 days before month-end | 45/51 (88%) | 33/34 (97%)
+  3 |  0 days before month-end | 46/51 (90%) | 33/34 (97%)
+  6 |  9 days before month-end | 38/51 (75%) | 27/34 (79%)
+  6 |  6 days before month-end | 41/51 (80%) | 30/34 (88%)
+  6 |  3 days before month-end | 44/51 (86%) | 32/34 (94%)
+  6 |  0 days before month-end | 45/51 (88%) | 33/34 (97%)
+  9 |  9 days before month-end | 39/51 (76%) | 27/34 (79%)
+  9 |  6 days before month-end | 38/51 (75%) | 27/34 (79%)
+  9 |  3 days before month-end | 41/51 (80%) | 30/34 (88%)
+  9 |  0 days before month-end | 44/51 (86%) | 32/34 (94%)
