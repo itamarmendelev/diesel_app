@@ -1,4 +1,4 @@
-theory months 2020-01..2026-12 (84); NYH diesel obs 1758 (last (datetime.date(2026, 12, 1), 3.824)); USD/ILS obs 1816 (last (datetime.date(2026, 12, 8), 3.2691))
+theory months 2020-01..2026-12 (84); NYH diesel obs 1763 (last (datetime.date(2026, 12, 8), 3.407)); USD/ILS obs 1817 (last (datetime.date(2026, 12, 9), 3.2767))
 
 OUT-OF-SAMPLE BACKTEST (model refit each month on earlier months only), best settings first:
   window ends 5 days before month-end, 3 trading days: MAE 99 NIS/kl; direction right in 46/51 real changes
@@ -23,4 +23,5 @@ last 12 months: month | predicted change | real change (NIS/kl)
   2026-11 | +101 | +70 | ok
   2026-12 | -746 | -707 | ok
 
-NOWCAST for 2027-01: predicted theory 3149 vs last 3256 -> change -107 NIS/kl = -0.13 NIS/liter -> down (confidence low, market data through 2026-12-01)
+NOWCAST for 2027-01: predicted theory 2862 vs last 3256 -> change -394 NIS/kl = -0.46 NIS/liter -> down (confidence high, market data through 2026-12-08)
+accuracy of this exact timing in the past (forecast 21 days before month-end, data 2 days old): 36/51

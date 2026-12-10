@@ -1,14 +1,14 @@
 {
- "as_of": "2026-12-09",
+ "as_of": "2026-12-10",
  "direction": "down",
- "delta_pct": -2.2,
- "market_data_through": "2026-12-01",
+ "delta_pct": -12.1,
+ "market_data_through": "2026-12-08",
  "next_update": "2027-01-01",
- "diesel_series": "DDFUELNYH",
  "confidence": "low",
+ "accuracy": 0.71,
  "backtest": {
-  "hits": 4,
-  "total": 5,
-  "baseline": 3
- }
+  "hits": 36,
+  "total": 51
+ },
+ "model": "ministry-theoretical-price"
 }

@@ -1,5 +1,5 @@
 {
- "updated_at": "2026-12-09T08:48:40+00:00",
+ "updated_at": "2026-12-10T06:26:51+00:00",
  "offset_days": 5,
  "window": 3,
  "alpha": -24.775473040791894,
@@ -10,7 +10,7 @@
  "hits": 46,
  "next_month": "2027-01",
  "direction": "down",
- "confidence": "low",
- "pred_change_kl": -107,
- "market_data_through": "2026-12-01"
+ "confidence": "high",
+ "pred_change_kl": -394,
+ "market_data_through": "2026-12-08"
 }
