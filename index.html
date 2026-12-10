@@ -289,15 +289,15 @@ function renderTrend(){const el=$('#tc');if(!el)return;
  const dir=TR&&['up','down','flat'].includes(TR.direction),days=TR&&TR.next_update?(Date.parse(TR.next_update)-t0)/864e5:null;
  let ic,t,sub='',why=false;
  if(TR&&days!==null&&days>10){ic='info';t='צפי לעדכון הבא יופיע בעשרת הימים האחרונים של החודש';sub='כך המדד מבוסס על כמעט כל נתוני החודש.'}
- else if(!dir||days===null||days<=0||!TR.market_data_through||age(TR.market_data_through)>7||age(TR.as_of)>3){ic='warn';t='אין מספיק נתונים עדכניים לצפי כרגע';sub='נתוני השוק האחרונים ישנים מ־7 ימים. הצפי יחזור כשהם יתעדכנו.'}
+ else if(!dir||days===null||days<=0||!TR.market_data_through||age(TR.market_data_through)>14||age(TR.as_of)>4){ic='warn';t='אין מספיק נתונים עדכניים לצפי כרגע';sub='נתוני השוק האחרונים ישנים מ־14 ימים. הצפי יחזור כשהם יתעדכנו.'}
  else{why=true;ic=TR.direction;const u=fds(TR.next_update);t=TR.direction=='up'?`צפוי לעלות בעדכון הבא (${u})`:TR.direction=='down'?`צפוי לרדת בעדכון הבא (${u})`:`ללא שינוי משמעותי צפוי בעדכון הבא (${u})`}
- el.innerHTML=`<div class="card"><div class="tr"><div class="ic"><svg class="i" viewBox="0 0 24 24">${TI[ic]}</svg></div><div><div class="tt">${t}</div>${why?'<span class="chip">אינדיקציה, ביטחון נמוך</span>':`<div class="sub" style="margin-top:4px">${sub}</div>`}</div></div>${why?'<button class="btn ghost" id="why">למה?</button>':''}</div>`;
+ const cfl={high:'גבוה',medium:'בינוני',low:'נמוך'}[TR&&TR.confidence]||'נמוך';
+ el.innerHTML=`<div class="card"><div class="tr"><div class="ic"><svg class="i" viewBox="0 0 24 24">${TI[ic]}</svg></div><div><div class="tt">${t}</div>${why?`<span class="chip">אינדיקציה, ביטחון ${cfl}</span>`:`<div class="sub" style="margin-top:4px">${sub}</div>`}</div></div>${why?'<button class="btn ghost" id="why">למה?</button>':''}</div>`;
  if(why)$('#why').onclick=()=>{const d=TR.delta_pct,b=TR.backtest||{};
-  openSheet(`<h2>${t}</h2><div class="sub" style="margin-bottom:8px">זו אינדיקציה ולא הבטחה. סונול לא מפרסמת מראש את מחיר הסולר.</div>
-<div class="row"><span>שינוי בעלות הסולר בשקלים מאז העדכון האחרון</span><b class="n">${d>0?'+':d<0?'−':''}${Math.abs(d).toFixed(1)}%</b></div>
+  openSheet(`<h2>${t}</h2><div class="sub" style="margin-bottom:8px">זו הערכה ולא הבטחה. סונול לא מפרסמת מראש את מחיר הסולר.</div>
+${typeof TR.accuracy==='number'?`<div class="row"><span>כמה פעמים הכיוון יצא נכון בעבר, בתזמון כזה</span><b>${Math.round(TR.accuracy*10)} מתוך 10</b></div>`:`<div class="row"><span>שינוי בעלות הסולר בשקלים מאז העדכון האחרון</span><b class="n">${d>0?'+':d<0?'−':''}${Math.abs(d).toFixed(1)}%</b></div>`}
 <div class="row"><span>נתוני שוק עד</span><b class="n">${fdl(TR.market_data_through)}</b></div>
-${b.total?`<div class="row"><span>בדיקה לאחור (${b.total} חודשים)</span><b>${b.hits} מתוך ${b.total}</b></div>`:''}
-<div class="sub" style="margin-top:8px">המדד מבוסס על מחיר סולר בינלאומי (ניו יורק) ושער הדולר, ונבדק על מעט חודשים בלבד.</div>
+<div class="sub" style="margin-top:8px">מחיר הסולר של סונול נגזר ממחיר רשמי שמפרסם משרד האנרגיה, שתלוי במחיר העולמי ובשער הדולר. הצפי מחשב אותו מראש, ונבדק על 5 שנים אחורה. ככל שמתקרבים לסוף החודש הוא מדויק יותר.</div>
 <button class="btn" id="cl">הבנתי</button>`);$('#cl').onclick=closeSheet}}
 /* ---- fueling code ---- */
 const KI='<path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/>';
