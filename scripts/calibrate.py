@@ -69,6 +69,19 @@ def backtest(T, px, fx, off, n):
         res.append((ms[i], pred, T[ms[i]], pred - prev, T[ms[i]] - prev))
     return ms, X, res
 
+def scenario(T, px, fx, p, lag, off, n):
+    """replay of past months: forecast p days before month-end using data that is `lag` days old -> (direction hits, real changes)"""
+    ms = list(T); X = {}
+    for m in ms:
+        end = min(mend(m, 0) - dt.timedelta(days=p + lag), mend(m, off))
+        X[m] = feature(px, fx, end, n)
+    ms = [m for m in ms if X[m] is not None]; r = []
+    for i in range(24, len(ms)):
+        a, b = ols([X[m] for m in ms[:i]], [T[m] for m in ms[:i]])
+        prev = T[ms[i - 1]]; r.append((a + b * X[ms[i]] - prev, T[ms[i]] - prev))
+    real = [x for x in r if abs(x[1]) >= FLAT_T]
+    return sum(sign(a) == sign(b) for a, b in real), len(real)
+
 def sign(d): return "up" if d > FLAT_T else "down" if d < -FLAT_T else "flat"
 
 def main():
@@ -104,6 +117,13 @@ def main():
     pred = a + b * Xn; d = pred - T[last]; z = abs(d) / rm
     conf = "high" if z > 2 else "medium" if z > 1 else "low"
     out.append(f"\nNOWCAST for {nxt}: predicted theory {pred:.0f} vs last {T[last]:.0f} -> change {d:+.0f} NIS/kl = {d/1000*VAT:+.2f} NIS/liter -> {sign(d)} (confidence {conf}, market data through {px[-1][0]})")
+    today = dt.date.today(); lag = max(0, min(14, (today - px[-1][0]).days)); p = max(0, min(30, (mend(nxt, 0) - today).days))
+    sh, st = scenario(T, px, fx, p, lag, off, n); acc = sh / st if st else 0
+    out.append(f"accuracy of this exact timing in the past (forecast {p} days before month-end, data {lag} days old): {sh}/{st}")
+    trend = {"as_of": today.isoformat(), "direction": sign(d), "delta_pct": round(d / T[last] * 100, 1), "market_data_through": px[-1][0].isoformat(),
+             "next_update": nxt + "-01", "confidence": "high" if acc >= 0.88 else "medium" if acc >= 0.78 else "low",
+             "accuracy": round(acc, 2), "backtest": {"hits": sh, "total": st}, "model": "ministry-theoretical-price"}
+    (DATA / "trend.json").write_text(json.dumps(trend, ensure_ascii=False, indent=1) + "\n", "utf-8")
     (DATA / "calibration.json").write_text(json.dumps({"updated_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), "offset_days": off, "window": n,
         "alpha": a, "beta": b, "rmse": rm, "tested": tot, "real_changes": big, "hits": hit, "next_month": nxt, "direction": sign(d), "confidence": conf,
         "pred_change_kl": round(d), "market_data_through": px[-1][0].isoformat()}, ensure_ascii=False, indent=1) + "\n", "utf-8")
