@@ -6,7 +6,7 @@ Writes data/calibration.json and data/calibration.txt. On failure exits with an 
 import calendar, csv, datetime as dt, io, json, math, os, pathlib, sys, time, traceback, urllib.request
 
 DATA = pathlib.Path(__file__).resolve().parent.parent / "data"
-FRED = os.environ.get("FRED_URL", "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DDFUELNYH&cosd={start}")
+FRED = os.environ.get("FRED_URL", "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DDFUELNYH&cosd={start}&coed={end}")
 FX = os.environ.get("FX_URL", "https://api.frankfurter.dev/v1/{start}..{end}?base=USD&symbols=ILS")
 UA = "Mozilla/5.0 (compatible; diesel-app-calibrate/1.0)"
 VAT, GAL = 1.18, 264.172
@@ -18,7 +18,7 @@ def get(u):
     err = None
     for i in range(4):  # retry transient network errors
         try:
-            with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": UA}), timeout=90) as r:
+            with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": UA}), timeout=120) as r:
                 return r.read().decode("utf-8")
         except Exception as e:
             err = e; time.sleep(5 * (i + 1))
@@ -34,14 +34,36 @@ def theory():
     ex = next(iter(j["excise"].values()), {})
     return dict(sorted(s.items())), {m: (v / 1000 if v > 100 else v) for m, v in ex.items()}
 
+CACHE = DATA / "market_cache.json"
+
+def load_cache():
+    try:
+        j = json.loads(CACHE.read_text("utf-8"))
+        return [(D(d), v) for d, v in j["px"]], [(D(d), v) for d, v in j["fx"]]
+    except Exception:
+        return [], []
+
 def market(start):
-    px = [(D(r[0]), float(r[1])) for r in list(csv.reader(io.StringIO(get(FRED.format(start=start)))))[1:] if len(r) > 1 and r[1] not in ("", ".")]
-    fx, y = [], D(start).year
-    while y <= dt.date.today().year:
-        a = max(D(start), dt.date(y, 1, 1)); b = dt.date(y, 12, 31)
-        j = json.loads(get(FX.format(start=a, end=b)))
-        fx += [(D(d), v["ILS"]) for d, v in j["rates"].items()]; y += 1
-    return sorted(px), sorted(fx)
+    """Downloads only what is missing (the history is cached in the repo). If the download fails but a cache exists, uses the cache."""
+    px, fx = load_cache(); today = dt.date.today()
+    try:
+        a = px[-1][0] - dt.timedelta(days=30) if px else D(start); new = []
+        while a <= today:
+            e = min(dt.date(a.year, 12, 31), today)
+            new += [(D(r[0]), float(r[1])) for r in list(csv.reader(io.StringIO(get(FRED.format(start=a, end=e)))))[1:] if len(r) > 1 and r[1] not in ("", ".")]
+            a = e + dt.timedelta(days=1)
+        a = fx[-1][0] - dt.timedelta(days=30) if fx else D(start); newfx = []
+        while a <= today:
+            e = min(dt.date(a.year, 12, 31), today)
+            newfx += [(D(d), v["ILS"]) for d, v in json.loads(get(FX.format(start=a, end=e)))["rates"].items()]
+            a = e + dt.timedelta(days=1)
+        px, fx = sorted(dict(px + new).items()), sorted(dict(fx + newfx).items())
+        CACHE.write_text(json.dumps({"px": [[str(d), v] for d, v in px], "fx": [[str(d), v] for d, v in fx]}, separators=(",", ":")) + "\n", "utf-8")
+    except Exception as e:
+        if not (px and fx):
+            raise
+        out.append(f"WARNING: live market data unavailable ({type(e).__name__}); using cached data through {px[-1][0]}")
+    return px, fx
 
 def last_le(s, d):
     v = None
