@@ -3,7 +3,7 @@
 diesel prices (EIA/FRED NY Harbor ULSD) and USD/ILS (Frankfurter), backtests it out-of-sample over ~5 years, and nowcasts the next
 month. Sonol's list price is almost exactly (theory/1000 + excise + margin) x 1.18 (see gov_debug.txt).
 Writes data/calibration.json and data/calibration.txt. On failure exits with an error, leaving data untouched."""
-import calendar, csv, datetime as dt, io, json, math, os, pathlib, sys, urllib.request
+import calendar, csv, datetime as dt, io, json, math, os, pathlib, sys, time, traceback, urllib.request
 
 DATA = pathlib.Path(__file__).resolve().parent.parent / "data"
 FRED = os.environ.get("FRED_URL", "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DDFUELNYH&cosd={start}")
@@ -15,8 +15,14 @@ D = dt.date.fromisoformat
 out = []
 
 def get(u):
-    with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": UA}), timeout=90) as r:
-        return r.read().decode("utf-8")
+    err = None
+    for i in range(4):  # retry transient network errors
+        try:
+            with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": UA}), timeout=90) as r:
+                return r.read().decode("utf-8")
+        except Exception as e:
+            err = e; time.sleep(5 * (i + 1))
+    raise err
 
 def theory():
     j = json.loads((DATA / "gov_fuel.json").read_text("utf-8")); s = {}
@@ -84,7 +90,7 @@ def scenario(T, px, fx, p, lag, off, n):
 
 def sign(d): return "up" if d > FLAT_T else "down" if d < -FLAT_T else "flat"
 
-def main():
+def _main():
     global out
     T, exc = theory()
     px, fx = market((D(min(T) + "-01") - dt.timedelta(days=45)).isoformat())
@@ -128,6 +134,17 @@ def main():
         "alpha": a, "beta": b, "rmse": rm, "tested": tot, "real_changes": big, "hits": hit, "next_month": nxt, "direction": sign(d), "confidence": conf,
         "pred_change_kl": round(d), "market_data_through": px[-1][0].isoformat()}, ensure_ascii=False, indent=1) + "\n", "utf-8")
     (DATA / "calibration.txt").write_text("\n".join(out) + "\n", "utf-8"); print("\n".join(out))
+
+def main():
+    try:
+        _main()
+        (DATA / "calibrate_error.txt").unlink(missing_ok=True)
+    except SystemExit:
+        raise
+    except Exception:
+        tb = traceback.format_exc()
+        (DATA / "calibrate_error.txt").write_text(dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds") + "\n" + tb, "utf-8")
+        print(tb, file=sys.stderr); sys.exit(1)
 
 if __name__ == "__main__":
     main()
