@@ -7,6 +7,10 @@ import calendar, csv, datetime as dt, io, json, math, os, pathlib, sys, time, tr
 
 DATA = pathlib.Path(__file__).resolve().parent.parent / "data"
 FRED = os.environ.get("FRED_URL", "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DDFUELNYH&cosd={start}&coed={end}")
+KEY = os.environ.get("FRED_API_KEY", "").strip()  # official FRED API key (kept as a GitHub secret, never written to files)
+FRED_API = os.environ.get("FRED_API_URL", "https://api.stlouisfed.org/fred/series/observations?series_id=DDFUELNYH&api_key={key}&file_type=json&observation_start={a}&observation_end={e}")
+STOOQ = os.environ.get("STOOQ_URL", "https://stooq.com/q/d/l/?s=ho.f&i=d&d1={a}&d2={e}")
+YAHOO = os.environ.get("YAHOO_URL", "https://query1.finance.yahoo.com/v8/finance/chart/HO=F?period1={a}&period2={e}&interval=1d")
 FX = os.environ.get("FX_URL", "https://api.frankfurter.dev/v1/{start}..{end}?base=USD&symbols=ILS")
 UA = "Mozilla/5.0 (compatible; diesel-app-calibrate/1.0)"
 VAT, GAL = 1.18, 264.172
@@ -14,11 +18,11 @@ FLAT_T = 0.05 / VAT * 1000  # a list change under 5 agorot is "flat" (= ~42 NIS 
 D = dt.date.fromisoformat
 out = []
 
-def get(u):
+def get(u, tries=2, timeout=40):
     err = None
-    for i in range(4):  # retry transient network errors
+    for i in range(tries):  # retry transient network errors
         try:
-            with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": UA}), timeout=120) as r:
+            with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": UA}), timeout=timeout) as r:
                 return r.read().decode("utf-8")
         except Exception as e:
             err = e; time.sleep(5 * (i + 1))
@@ -35,35 +39,77 @@ def theory():
     return dict(sorted(s.items())), {m: (v / 1000 if v > 100 else v) for m, v in ex.items()}
 
 CACHE = DATA / "market_cache.json"
+SOURCES = ("fred_api", "fred", "stooq", "yahoo")  # diesel price sources, tried in this order ($/gallon): FRED NY Harbor ULSD, then NYMEX ULSD futures
+
+MANUAL = DATA / "DDFUELNYH.csv"  # optional: the series downloaded by hand from fred.stlouisfed.org/series/DDFUELNYH
 
 def load_cache():
     try:
         j = json.loads(CACHE.read_text("utf-8"))
-        return [(D(d), v) for d, v in j["px"]], [(D(d), v) for d, v in j["fx"]]
+        csrc, cpx, cfx = j.get("source", "fred"), [(D(d), v) for d, v in j["px"]], [(D(d), v) for d, v in j["fx"]]
     except Exception:
-        return [], []
+        csrc, cpx, cfx = None, [], []
+    if MANUAL.exists():
+        try:
+            rows = list(csv.reader(MANUAL.open(encoding="utf-8-sig")))[1:]
+            mp = [(D(r[0]), float(r[1])) for r in rows if len(r) > 1 and r[1] not in ("", ".")]
+            if mp:
+                if csrc != "fred":
+                    csrc, cpx = "fred", []
+                cpx = sorted(dict(cpx + mp).items())
+        except Exception:
+            pass
+    return csrc, cpx, cfx
+
+def px_chunk(src, a, e):
+    if src == "fred_api":
+        obs = json.loads(get(FRED_API.format(key=KEY, a=a, e=e)))["observations"]
+        return [(D(o["date"]), float(o["value"])) for o in obs if o["value"] not in ("", ".")]
+    if src == "fred":
+        rows = list(csv.reader(io.StringIO(get(FRED.format(start=a, end=e)))))[1:]
+        return [(D(r[0]), float(r[1])) for r in rows if len(r) > 1 and r[1] not in ("", ".")]
+    if src == "stooq":
+        rows = list(csv.reader(io.StringIO(get(STOOQ.format(a=a.strftime("%Y%m%d"), e=e.strftime("%Y%m%d"))))))[1:]
+        return [(D(r[0]), float(r[4])) for r in rows if len(r) > 4 and r[4] not in ("", "N/D")]
+    u = lambda d: int(dt.datetime(d.year, d.month, d.day, tzinfo=dt.timezone.utc).timestamp())
+    res = json.loads(get(YAHOO.format(a=u(a), e=u(e) + 86400)))["chart"]["result"][0]
+    return [(dt.datetime.fromtimestamp(t, dt.timezone.utc).date(), c) for t, c in zip(res["timestamp"], res["indicators"]["quote"][0]["close"]) if c is not None]
+
+def years(a, today):
+    while a <= today:
+        e = min(dt.date(a.year, 12, 31), today); yield a, e; a = e + dt.timedelta(days=1)
 
 def market(start):
-    """Downloads only what is missing (the history is cached in the repo). If the download fails but a cache exists, uses the cache."""
-    px, fx = load_cache(); today = dt.date.today()
+    """Downloads only what is missing (history is cached in the repo). Tries several diesel sources; if every download fails but a cache exists, uses the cache."""
+    csrc, cpx, cfx = load_cache(); today = dt.date.today(); px = fx = None; src = None; errs = []
     try:
-        a = px[-1][0] - dt.timedelta(days=30) if px else D(start); new = []
-        while a <= today:
-            e = min(dt.date(a.year, 12, 31), today)
-            new += [(D(r[0]), float(r[1])) for r in list(csv.reader(io.StringIO(get(FRED.format(start=a, end=e)))))[1:] if len(r) > 1 and r[1] not in ("", ".")]
-            a = e + dt.timedelta(days=1)
-        a = fx[-1][0] - dt.timedelta(days=30) if fx else D(start); newfx = []
-        while a <= today:
-            e = min(dt.date(a.year, 12, 31), today)
-            newfx += [(D(d), v["ILS"]) for d, v in json.loads(get(FX.format(start=a, end=e)))["rates"].items()]
-            a = e + dt.timedelta(days=1)
-        px, fx = sorted(dict(px + new).items()), sorted(dict(fx + newfx).items())
-        CACHE.write_text(json.dumps({"px": [[str(d), v] for d, v in px], "fx": [[str(d), v] for d, v in fx]}, separators=(",", ":")) + "\n", "utf-8")
-    except Exception as e:
-        if not (px and fx):
-            raise
-        out.append(f"WARNING: live market data unavailable ({type(e).__name__}); using cached data through {px[-1][0]}")
-    return px, fx
+        a = cfx[-1][0] - dt.timedelta(days=30) if cfx else D(start); new = []
+        for x, e in years(a, today):
+            new += [(D(d), v["ILS"]) for d, v in json.loads(get(FX.format(start=x, end=e)))["rates"].items()]
+        fx = sorted(dict(cfx + new).items())
+    except Exception as ex:
+        errs.append(f"USD/ILS: {type(ex).__name__}")
+    for s_ in SOURCES if fx else ():
+        if s_ == "fred_api" and not KEY:
+            continue
+        try:
+            base = cpx if csrc == ("fred" if s_ == "fred_api" else s_) else []; a = base[-1][0] - dt.timedelta(days=30) if base else D(start); new = []
+            for x, e in years(a, today):
+                new += px_chunk(s_, x, e)
+            px, src = sorted(dict(base + new).items()), s_
+            break
+        except Exception as ex:
+            errs.append(f"{s_}: {type(ex).__name__}")
+    if px and fx:
+        CACHE.write_text(json.dumps({"source": "fred" if src == "fred_api" else src, "px": [[str(d), v] for d, v in px], "fx": [[str(d), v] for d, v in fx]}, separators=(",", ":")) + "\n", "utf-8")
+        out.append(f"diesel price source: {src}" + (f" (failed before it: {'; '.join(errs)})" if errs else ""))
+        return px, fx
+    fx = fx or cfx
+    if cpx and fx:
+        out.append(f"WARNING: live diesel data unavailable ({'; '.join(errs)}); using saved data through {cpx[-1][0]}")
+        CACHE.write_text(json.dumps({"source": csrc or "fred", "px": [[str(d), v] for d, v in cpx], "fx": [[str(d), v] for d, v in fx]}, separators=(",", ":")) + "\n", "utf-8")
+        return cpx, fx
+    raise RuntimeError("no market data: " + "; ".join(errs))
 
 def last_le(s, d):
     v = None
@@ -165,8 +211,11 @@ def main():
         raise
     except Exception:
         tb = traceback.format_exc()
+        if KEY:
+            tb = tb.replace(KEY, "***")
         (DATA / "calibrate_error.txt").write_text(dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds") + "\n" + tb, "utf-8")
         print(tb, file=sys.stderr); sys.exit(1)
 
 if __name__ == "__main__":
     main()
+
