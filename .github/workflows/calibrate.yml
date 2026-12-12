@@ -16,6 +16,8 @@ jobs:
       - run: python scripts/calibrate.py
         id: run
         continue-on-error: true
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
       - name: Save changes
         run: |
           git config user.name "price-bot"
