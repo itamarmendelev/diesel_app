@@ -8,6 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="מחיר סולר">
 <meta name="theme-color" content="#0B63E5">
+<meta name="app-version" content="1.0.0">
 <link rel="apple-touch-icon" href="icon.png">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
@@ -87,6 +88,8 @@ a.btn{text-decoration:none}
 .fld{display:flex;gap:8px}.fld input{width:auto;flex:1;min-width:0}
 .sm{flex:none;min-width:84px;min-height:48px;border-radius:12px;border:1px solid var(--bd);background:transparent;color:var(--ac);font-family:inherit;font-size:15px;font-weight:600;display:flex;gap:6px;align-items:center;justify-content:center;cursor:pointer}
 #ci.mask{-webkit-text-security:disc;text-security:disc}
+#updbar{bottom:calc(150px + env(safe-area-inset-bottom,0px));padding-block:6px;justify-content:space-between}
+#updbar span:last-child{display:flex}
 </style>
 </head>
 <body>
@@ -148,6 +151,11 @@ a.btn{text-decoration:none}
 <button class="btn ghost" id="exp">העתקת גיבוי</button>
 <button class="btn ghost" id="imp" style="margin-top:8px">שחזור מגיבוי</button>
 </div>
+<div class="card">
+<div style="font-weight:600;margin-bottom:4px">עדכוני אפליקציה</div>
+<div class="sub" id="verl"></div>
+<button class="btn ghost" id="chk" style="margin-top:10px">בדיקת עדכון</button>
+</div>
 </section>
 </main>
 
@@ -155,6 +163,7 @@ a.btn{text-decoration:none}
 <div class="shade" id="sh"></div>
 <div class="sheet" id="sheet"></div>
 
+<div class="snack" id="updbar" role="status"><span>גרסה חדשה זמינה</span><span><button id="updno">אחר כך</button><button id="updgo">עדכון</button></span></div>
 <div class="act" id="act" style="display:none"><button class="btn" id="stme"><svg class="i" viewBox="0 0 24 24"><line x1="2" x2="5" y1="12" y2="12"/><line x1="19" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="5"/><line x1="12" x2="12" y1="19" y2="22"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="3"/></svg>קרוב אליי</button></div>
 <nav>
 <button data-v="0" aria-current="page"><svg class="i" viewBox="0 0 24 24"><line x1="3" x2="15" y1="22" y2="22"/><line x1="4" x2="14" y1="9" y2="9"/><path d="M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18"/><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 2 2a2 2 0 0 0 2-2V9.83a2 2 0 0 0-.59-1.42L18 5"/></svg>מחיר</button>
@@ -314,6 +323,21 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&$('#cp'))c
 $('#ci').oninput=e=>{e.target.value=e.target.value.replace(/\D/g,'')};
 $('#ci').onchange=e=>{const v=e.target.value.replace(/\D/g,'');if(v&&v.length!==4){e.target.value=S.code||'';toast('הקוד חייב להכיל 4 ספרות',0);return}mutate(v?'הקוד נשמר':'הקוד נמחק',()=>{S.code=v})};
 $('#ktg').onclick=()=>{codeShown=!codeShown;kfield()};
+/* ---- app updates ---- */
+const APP_VERSION=document.querySelector('meta[name=app-version]').content;
+let updDismissed='',updLast=0;
+const sv=s=>{const m=/^(\d+)\.(\d+)\.(\d+)$/.exec(s);return m?[+m[1],+m[2],+m[3]]:null};
+function newer(a,b){const x=sv(a),y=sv(b);if(!x||!y)return a!==b;for(let i=0;i<3;i++)if(x[i]!==y[i])return x[i]>y[i];return false}
+async function checkUpdate(manual){if(!manual&&Date.now()-updLast<6e5)return;updLast=Date.now();
+ try{const r=await fetch('index.html?nc='+Date.now(),{cache:'no-store'});if(!r.ok)throw 0;
+  const m=new DOMParser().parseFromString(await r.text(),'text/html').querySelector('meta[name=app-version]');if(!m)throw 0;const v=m.content;
+  if(newer(v,APP_VERSION)){if(manual||updDismissed!==v){$('#updgo').dataset.v=v;$('#updbar').classList.add('on')}return}
+  if(manual)toast('האפליקציה מעודכנת (גרסה '+APP_VERSION+')',0)}
+ catch(e){if(manual)toast('לא ניתן לבדוק עדכון כרגע',0)}}
+$('#updgo').onclick=()=>{location.replace(location.pathname+'?v='+encodeURIComponent($('#updgo').dataset.v||Date.now()))};
+$('#updno').onclick=()=>{updDismissed=$('#updgo').dataset.v||'';$('#updbar').classList.remove('on')};
+$('#chk').onclick=()=>checkUpdate(true);$('#verl').textContent='גרסה '+APP_VERSION;
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate(false)});setTimeout(()=>checkUpdate(false),2500);
 load();renderAll();loadTrend();sync().then(renderAll);document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync().then(renderAll)});
 </script>
 </body>
