@@ -1,5 +1,5 @@
 diesel price source: fred_api
-theory months 2020-01..2026-12 (84); NYH diesel obs 1763 (last (datetime.date(2026, 12, 8), 3.407)); USD/ILS obs 1814 (last (datetime.date(2026, 12, 15), 3.3565))
+theory months 2020-01..2026-12 (84); NYH diesel obs 1763 (last (datetime.date(2026, 12, 8), 3.407)); USD/ILS obs 1815 (last (datetime.date(2026, 12, 16), 3.3787))
 
 OUT-OF-SAMPLE BACKTEST (model refit each month on earlier months only), best settings first:
   window ends 5 days before month-end, 3 trading days: MAE 99 NIS/kl; direction right in 46/51 real changes
