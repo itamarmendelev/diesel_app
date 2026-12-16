@@ -1,5 +1,5 @@
 diesel price source: fred_api
-theory months 2020-01..2026-12 (84); NYH diesel obs 1763 (last (datetime.date(2026, 12, 8), 3.407)); USD/ILS obs 1813 (last (datetime.date(2026, 12, 14), 3.3221))
+theory months 2020-01..2026-12 (84); NYH diesel obs 1763 (last (datetime.date(2026, 12, 8), 3.407)); USD/ILS obs 1814 (last (datetime.date(2026, 12, 15), 3.3565))
 
 OUT-OF-SAMPLE BACKTEST (model refit each month on earlier months only), best settings first:
   window ends 5 days before month-end, 3 trading days: MAE 99 NIS/kl; direction right in 46/51 real changes
@@ -25,4 +25,4 @@ last 12 months: month | predicted change | real change (NIS/kl)
   2026-12 | -746 | -707 | ok
 
 NOWCAST for 2027-01: predicted theory 2862 vs last 3256 -> change -394 NIS/kl = -0.46 NIS/liter -> down (confidence high, market data through 2026-12-08)
-accuracy of this exact timing in the past (forecast 16 days before month-end, data 7 days old): 36/51
+accuracy of this exact timing in the past (forecast 15 days before month-end, data 8 days old): 36/51
