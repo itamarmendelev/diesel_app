@@ -1,13 +1,13 @@
 {
- "as_of": "2026-12-23",
+ "as_of": "2026-12-24",
  "direction": "down",
- "delta_pct": -17.7,
- "market_data_through": "2026-12-15",
+ "delta_pct": -13.7,
+ "market_data_through": "2026-12-22",
  "next_update": "2027-01-01",
- "confidence": "low",
- "accuracy": 0.75,
+ "confidence": "medium",
+ "accuracy": 0.86,
  "backtest": {
-  "hits": 38,
+  "hits": 44,
   "total": 51
  },
  "model": "ministry-theoretical-price"
