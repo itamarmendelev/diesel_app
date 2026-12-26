@@ -25,4 +25,4 @@ last 12 months: month | predicted change | real change (NIS/kl)
   2026-12 | -746 | -707 | ok
 
 NOWCAST for 2027-01: predicted theory 2809 vs last 3256 -> change -446 NIS/kl = -0.53 NIS/liter -> down (confidence high, market data through 2026-12-22)
-accuracy of this exact timing in the past (forecast 6 days before month-end, data 3 days old): 44/51
+accuracy of this exact timing in the past (forecast 5 days before month-end, data 4 days old): 44/51
