@@ -2,6 +2,8 @@ name: update-price
 on:
   schedule:
     - cron: "30 5 * * *"
+    - cron: "30 11 * * *"
+    - cron: "30 17 * * *"
   workflow_dispatch:
 permissions:
   contents: write
